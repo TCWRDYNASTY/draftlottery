@@ -1991,9 +1991,15 @@ async function runFullDraftSimulation() {
     }
 
     if (!isDraftSaved) {
-        await saveDraftOrderToSupabase(draftOrder);
+    const saved = await saveDraftOrderToSupabase(draftOrder);
+
+    if (saved) {
         isDraftSaved = true;
+        showMessage("🎉 Congratulations! You're the first to run the draft. The draft order has been saved!");
+    } else {
+        showMessage("There was an error saving the draft order. Please contact the commissioner.");
     }
+}
 
     sessionStorage.setItem('hasSeenDraftAnimation', 'true');
     lotteryMachine.innerHTML = '';

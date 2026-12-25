@@ -2174,10 +2174,10 @@ async function performSingleDraw() {
 
 if (completionMessage) {
     if (showFirstDraftMessage) {
-        completionMessage.textContent = "🎉 Congratulations! You're the first to run the draft. The draft order has been saved!";
+        completionMessage.textContent = "🎉 Congratulations! You're the first to run the draft. The draft order has been saved! Post a screenshot to the group chat!";
         showFirstDraftMessage = false;
     } else {
-        completionMessage.textContent = "The Draft is Complete! All picks are locked in.";
+        completionMessage.textContent = "All picks are locked in.";
     }
 
     completionMessage.hidden = false;

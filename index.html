@@ -1383,6 +1383,7 @@ let draftOrder = [];
 let drawing = false;
 let pickCounter = 8;
 let isDraftSaved = false;
+    let showFirstDraftMessage = false;
 const lotteryMachine = document.getElementById('lotteryMachine');
 const lotteryStage = document.getElementById('lotteryStage');
 const revealTray = document.getElementById('revealTray');
@@ -1796,14 +1797,32 @@ const poolBallPalette = [
     { color: '#222831', dark: '#050608' }
 ];
 
-function getBallStyleForMember(memberId) {
-    const memberIndex = Math.max(0, members.findIndex(member => String(member.id) === String(memberId)));
-    const paletteEntry = poolBallPalette[memberIndex % poolBallPalette.length];
-    return {
-        color: paletteEntry.color,
-        dark: paletteEntry.dark,
-        striped: memberIndex >= poolBallPalette.length
-    };
+function applyRandomBallStyle(element) {
+    if (!element) return;
+
+    const paletteEntry = poolBallPalette[
+        Math.floor(Math.random() * poolBallPalette.length)
+    ];
+
+    element.style.setProperty('--ball-color', paletteEntry.color);
+    element.style.setProperty('--ball-dark', paletteEntry.dark);
+    element.classList.remove('striped');
+}
+
+function copyBallStyle(source, target) {
+    if (!source || !target) return;
+
+    target.style.setProperty(
+        '--ball-color',
+        source.style.getPropertyValue('--ball-color')
+    );
+
+    target.style.setProperty(
+        '--ball-dark',
+        source.style.getPropertyValue('--ball-dark')
+    );
+
+    target.classList.toggle('striped', source.classList.contains('striped'));
 }
 
 function applyBallStyle(element, memberId) {
@@ -1853,7 +1872,7 @@ function populateBalls() {
         ball.className = 'ball';
         ball.dataset.teamId = String(ballData.teamId);
         ball.dataset.id = String(ballData.teamId);
-        applyBallStyle(ball, ballData.teamId);
+        applyRandomBallStyle(ball);
 
         const angle = Math.random() * Math.PI * 2;
         const distance = Math.sqrt(Math.random()) * radius;
@@ -1877,13 +1896,16 @@ async function animateBallThroughChute(drawnMember) {
     if (!lotteryStage || !travelBall || !revealTray || !trayBall || !lotteryMachine) return;
 
     stopBallPhysics();
-    revealTray.classList.remove('has-ball');
-    applyBallStyle(travelBall, drawnMember.id);
-    applyBallStyle(trayBall, drawnMember.id);
+revealTray.classList.remove('has-ball');
 
-    const matchingBalls = [...lotteryMachine.querySelectorAll(`.ball[data-id="${String(drawnMember.id)}"]`)];
-    const sourceBall = matchingBalls[0] || lotteryMachine.querySelector('.ball');
-    if (sourceBall) sourceBall.classList.add('selected-source');
+const matchingBalls = [...lotteryMachine.querySelectorAll(`.ball[data-id="${String(drawnMember.id)}"]`)];
+const sourceBall = matchingBalls[0] || lotteryMachine.querySelector('.ball');
+
+if (sourceBall) {
+    copyBallStyle(sourceBall, travelBall);
+    copyBallStyle(sourceBall, trayBall);
+    sourceBall.classList.add('selected-source');
+}
 
     const consoleScreen = document.getElementById('machineConsoleScreen');
     if (consoleScreen) consoleScreen.textContent = 'SELECTING...';
@@ -1995,8 +2017,9 @@ async function runFullDraftSimulation() {
 
     if (saved) {
         isDraftSaved = true;
-        showMessage("🎉 Congratulations! You're the first to run the draft. The draft order has been saved!");
+        showFirstDraftMessage = true;
     } else {
+        showFirstDraftMessage = false;
         showMessage("There was an error saving the draft order. Please contact the commissioner.");
     }
 }
@@ -2014,34 +2037,40 @@ async function runFullDraftSimulation() {
 }
 
 async function performSingleDraw() {
-    if (!lotteryMachine) return;        
-    
+    if (!lotteryMachine) return;
+
     if (currentPickLabel) currentPickLabel.textContent = `Drawing for Pick #${pickCounter}...`;
+
     const machineCurrentPick = document.getElementById('machineCurrentPick');
     const machineConsoleScreen = document.getElementById('machineConsoleScreen');
+
     if (machineCurrentPick) machineCurrentPick.textContent = `#${pickCounter}`;
     if (machineConsoleScreen) fitConsoleScreenText(machineConsoleScreen, pickCounter === 1 ? 'BY ELIMINATION' : 'MIXING...');
+
     document.querySelectorAll('.order-slot').forEach(slot => {
         const active = Number(slot.dataset.machinePick) === pickCounter;
         slot.classList.toggle('active', active);
+
         const status = slot.querySelector('.order-status');
+
         if (status) {
             if (active) status.textContent = 'UP NEXT';
             else if (!slot.classList.contains('filled')) status.textContent = '';
         }
     });
+
     if (drawnTeamNameDisplay) drawnTeamNameDisplay.textContent = '';
-    if (revealTray) revealTray.classList.remove('has-ball');   
-    
-    // Pick #1 is already preceded by the dedicated three-second elimination hold.
-    // Other picks retain the brief machine-mixing pause.
+    if (revealTray) revealTray.classList.remove('has-ball');
+
     if (pickCounter !== 1) {
         await new Promise(resolve => setTimeout(resolve, 1500));
     }
-    
+
     let drawnMember;
+
     if (isDraftSaved) {
         const savedPick = draftOrder.find(p => p.pick === pickCounter);
+
         if (savedPick) {
             drawnMember = members.find(
                 m => String(m.id) === String(savedPick.teamId) || m.name === savedPick.member
@@ -2055,78 +2084,97 @@ async function performSingleDraw() {
 
     if (drawnMember) {
         availableMembers = availableMembers.filter(m => String(m.id) !== String(drawnMember.id));
-        
+
         if (pickCounter === 1 && availableMembers.length === 0) {
             if (revealTray) revealTray.classList.remove('has-ball');
+
             const machineConsoleScreen = document.getElementById('machineConsoleScreen');
+
             if (machineConsoleScreen) fitConsoleScreenText(machineConsoleScreen, drawnMember.name);
         } else {
             await animateBallThroughChute(drawnMember);
         }
+
         if (drawnTeamNameDisplay) drawnTeamNameDisplay.textContent = drawnMember.name;
 
         const completedSlot = document.querySelector(`.order-slot[data-machine-pick="${pickCounter}"]`);
+
         if (completedSlot) {
             completedSlot.classList.remove('active');
             completedSlot.classList.add('filled');
+
             const slotStatus = completedSlot.querySelector('.order-status');
+
             if (slotStatus) slotStatus.textContent = drawnMember.name;
+
             completedSlot.title = drawnMember.name;
         }
 
         if (!isDraftSaved) {
-            draftOrder.push({ 
-                pick: pickCounter, 
-                teamId: drawnMember.id, 
-                member: drawnMember.name, 
-                originalWeightDisplay: drawnMember.originalWeightDisplay 
+            draftOrder.push({
+                pick: pickCounter,
+                teamId: drawnMember.id,
+                member: drawnMember.name,
+                originalWeightDisplay: drawnMember.originalWeightDisplay
             });
         }
 
         if (resultsList) {
             let pickElement = resultsList.querySelector(`li[data-pick-num="${pickCounter}"]`);
+
             if (pickElement) {
                 pickElement.innerHTML = `
-                    <span class="font-mono text-yellow-300 font-bold text-lg">PICK #${pickCounter}</span> 
+                    <span class="font-mono text-yellow-300 font-bold text-lg">PICK #${pickCounter}</span>
                     <span class="font-sans font-black text-white uppercase tracking-tight text-2xl">${drawnMember.name}</span>
                 `;
+
                 pickElement.classList.remove('bg-gray-700', 'text-gray-300', 'opacity-50', 'text-gray-400', 'italic');
+
                 pickElement.className = "flex justify-between items-center p-5 mb-4 bg-green-600 text-white opacity-100 border-l-8 border-yellow-400 shadow-2xl rounded-xl transition-all duration-500";
             }
 
             if (typeof updateOddsDisplay === 'function') updateOddsDisplay();
         }
-    } 
+    }
 
-    pickCounter--; 
+    pickCounter--;
+
     if (pickCounter >= 1) {
         populateBalls();
     } else {
         console.log("Draft Complete! Holding the final board before closing curtains...");
 
-        // Hold the finished board for 3 seconds, then fade the music for
-        // the final 2 seconds so it reaches silence as the curtains close.
         setTimeout(() => {
             fadeOutLotteryMusic(2000);
         }, 3000);
 
         setTimeout(() => {
             const curtains = document.getElementById('curtainWrapper');
+
             if (curtains) {
                 prepareClosingCurtainOrder();
                 curtains.style.display = 'flex';
+
                 setTimeout(() => {
                     curtains.classList.remove('open');
+
                     if (typeof showMessage === 'function') {
-                        showMessage("The Draft is Complete! All picks are locked in.", "success");
+                        if (showFirstDraftMessage) {
+                            showMessage("🎉 Congratulations! You're the first to run the draft. The draft order has been saved!");
+                            showFirstDraftMessage = false;
+                        } else {
+                            showMessage("The Draft is Complete! All picks are locked in.", "success");
+                        }
                     }
                 }, 50);
+
             } else {
                 stopLotteryMusic();
             }
         }, 5000);
     }
-} 
+}
+    
 function prepareClosingCurtainOrder() {
     const rulesView = document.getElementById('curtainRulesView');
     const finalView = document.getElementById('curtainFinalView');

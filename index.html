@@ -1371,7 +1371,6 @@ input:focus-visible {
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const COMMISSIONER_PASSWORD = 'Asher'; 
 const SUPABASE_URL = 'https://jheqfwykhvyngfqawknr.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoZXFmd3lraHZ5bmdmcWF3a25yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ5NDE3MjEsImV4cCI6MjA2MDUxNzcyMX0.LLWSmRdZW_5XD2Z8NqGB5BTP3hAtk63pOnZiSckf7BM';
 const SUPABASE_TABLE_NAME = 'draft_configs';
@@ -1461,10 +1460,6 @@ function fitConsoleScreenText(element, text) {
     element.textContent = String(text ?? '').trim();
 }
 
-
-
-
-
 function openCommissionerLogin() {
     commissionerLoginForm?.classList.remove('hidden');
     commissionerLogin?.classList.add('hidden');
@@ -1482,18 +1477,42 @@ function lockCommissionerPanel() {
     closeCommissionerLogin();
 }
 
-function handleCommissionerUnlock(e) {
+async function handleCommissionerUnlock(e) {
     if (e) e.preventDefault();
     if (!commissionerPasswordInput) return;
 
-    if (commissionerPasswordInput.value === COMMISSIONER_PASSWORD) {
+    const enteredPassword = commissionerPasswordInput.value.trim();
+
+    if (!enteredPassword) {
+        showMessage("Please enter your password.", "error");
+        return;
+    }
+
+    const { data, error } = await supabase
+        .from('users')
+        .select('id')
+        .eq('assigned_name', 'Commish')
+        .eq('password_word', enteredPassword)
+        .maybeSingle();
+
+    if (error) {
+        console.error("Commissioner login error:", error);
+        showMessage("Login error. Please try again.", "error");
+        return;
+    }
+
+    if (data) {
         commissionerPanel?.classList.remove('hidden');
         commissionerLoginForm?.classList.add('hidden');
         commissionerLogin?.classList.add('hidden');
+
         commissionerPasswordInput.value = '';
+
         initializeMemberConfigInputs();
+
         showMessage("Commissioner tools unlocked!", "success");
         console.log("Commissioner panel unlocked.");
+
     } else {
         showMessage("Incorrect password. Please try again.", "error");
         commissionerPasswordInput.select();

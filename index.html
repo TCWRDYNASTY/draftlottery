@@ -1999,13 +1999,9 @@ async function runFullDraftSimulation() {
         populateBalls();
     }
 
-    // Give the opening presentation twenty seconds before Pick #8 is drawn.
-    // Wait ten seconds between the normal ball draws.
-    // After Pick #2 is revealed, hold for three seconds before awarding Pick #1
-    // by process of elimination.
-    const firstDrawDelayMs = 20000;
-    const betweenDrawDelayMs = 10000;
-    const finalEliminationDelayMs = 3000;
+const firstDrawDelayMs = 8000;
+const betweenDrawDelayMs = 4000;
+const finalEliminationDelayMs = 1500;
     const numberOfReveals = Math.min(members.length, 8);
 
     await new Promise(resolve => setTimeout(resolve, firstDrawDelayMs));

@@ -176,6 +176,17 @@ h2 {
     gap: 12px;
     text-align: left;
 }
+
+.curtain-completion-message {
+    margin-top: 28px;
+    padding: 18px;
+    text-align: center;
+    color: #FFD700;
+    font-size: 1.4rem;
+    font-weight: 800;
+    border-top: 1px solid rgba(255, 215, 0, 0.35);
+}
+    
 .final-order-row {
     display: grid;
     grid-template-columns: 58px 1fr;
@@ -1278,10 +1289,13 @@ input:focus-visible {
                 </div>
                 <button id="startDraftBtn" class="curtain-start-button" type="button">COMMENCE THE DRAFT</button>
             </div>
-            <div id="curtainFinalView" hidden>
-                <h2>Final Draft Order</h2>
-                <div class="final-order-grid" id="curtainFinalOrder"></div>
-            </div>
+           <div id="curtainFinalView" hidden>
+    <h2>Final Draft Order</h2>
+
+    <div class="final-order-grid" id="curtainFinalOrder"></div>
+
+    <div id="curtainCompletionMessage" class="curtain-completion-message" hidden></div>
+</div>
         </div>
     </div>
 </div>
@@ -1330,8 +1344,6 @@ input:focus-visible {
         </section>
         <div class="travel-ball" id="travelBall"></div>
     </div>
-
-    <!-- Hidden compatibility list: the visible draft order now lives only in the left machine panel. -->
     <ul id="resultsList" class="results-list" aria-hidden="true" style="display:none !important;"></ul>
 
     <div class="team-odds-section">
@@ -2158,14 +2170,18 @@ async function performSingleDraw() {
                 setTimeout(() => {
                     curtains.classList.remove('open');
 
-                    if (typeof showMessage === 'function') {
-                        if (showFirstDraftMessage) {
-                            showMessage("🎉 Congratulations! You're the first to run the draft. The draft order has been saved!");
-                            showFirstDraftMessage = false;
-                        } else {
-                            showMessage("The Draft is Complete! All picks are locked in.", "success");
-                        }
-                    }
+                    const completionMessage = document.getElementById('curtainCompletionMessage');
+
+if (completionMessage) {
+    if (showFirstDraftMessage) {
+        completionMessage.textContent = "🎉 Congratulations! You're the first to run the draft. The draft order has been saved!";
+        showFirstDraftMessage = false;
+    } else {
+        completionMessage.textContent = "The Draft is Complete! All picks are locked in.";
+    }
+
+    completionMessage.hidden = false;
+}
                 }, 50);
 
             } else {

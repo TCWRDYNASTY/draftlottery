@@ -202,7 +202,7 @@ async function loadTeams() {
         .select('id, members_data');
 
     if (error) {
-        console.error('SUPABASE ERROR:', error);
+console.error('SUPABASE ERROR:', JSON.stringify(error, null, 2));
         throw error;
     }
 

@@ -128,6 +128,7 @@ function shuffle(array) {
 }
 
 
+
 async function loadTeams() {
   const { data, error } = await supabase
     .from(CONFIG_TABLE)
@@ -186,43 +187,6 @@ async function loadTeams() {
     'Eight teams loaded. Ready!';
 }
 
-
-  if (error) throw error;
-
-  teams = data.map(row => ({
-    id: row.id,
-    name: row.members_data.name,
-    weight: Number(row.members_data.weight),
-    originalWeightDisplay:
-      row.members_data.originalWeightDisplay
-  }));
-
-  if (teams.length !== 8 ||
-      teams.some(t => !Number.isFinite(t.weight) || t.weight <= 0)) {
-    throw new Error('Expected 8 teams with positive weights.');
-  }
-
-  const odds = calculateOdds(teams);
-
-  teams.forEach((t, i) => {
-    t.pickOneOdds = odds[i];
-  });
-
-  // Show the actual Pick #1 odds.
-  document.getElementById('odds').innerHTML =
-    [...teams]
-      .sort((a,b) => b.pickOneOdds - a.pickOneOdds)
-      .map(t => `
-        <li class="team">
-          <span>${t.name}</span>
-          <strong>${(t.pickOneOdds * 100).toFixed(2)}%</strong>
-        </li>
-      `).join('');
-
-  document.getElementById('status').textContent =
-    'Eight teams loaded. Ready!';
-}
-
 async function runLottery() {
   document.getElementById('run').disabled = true;
 
@@ -233,7 +197,6 @@ async function runLottery() {
       teams.filter(t => t.id !== first.id)
     );
 
-    // Final order is Pick #1 through Pick #8.
     order = [first, ...remaining].map((t, i) => ({
       pick: i + 1,
       member: t.name,
@@ -259,9 +222,11 @@ async function runLottery() {
     if (saveError) throw saveError;
 
     revealed = 0;
+
     document.getElementById('results').innerHTML = '';
     document.getElementById('pick').textContent = '';
     document.getElementById('team').textContent = '';
+
     document.getElementById('status').textContent =
       'Lottery complete. Ready to reveal!';
 
@@ -269,8 +234,10 @@ async function runLottery() {
 
   } catch (error) {
     console.error(error);
+
     document.getElementById('status').textContent =
       'Lottery error. Check console.';
+
     document.getElementById('run').disabled = false;
   }
 }
@@ -291,12 +258,14 @@ function revealNext() {
 
   const li = document.createElement('li');
   li.textContent = `Pick #${result.pick}: ${result.member}`;
+
   document.getElementById('results').appendChild(li);
 
   revealed++;
 
   if (revealed === 8) {
     document.getElementById('reveal').disabled = true;
+
     document.getElementById('status').textContent =
       'Lottery complete!';
   }
@@ -307,8 +276,9 @@ document.getElementById('reveal').onclick = revealNext;
 
 loadTeams().catch(error => {
   console.error(error);
+
   document.getElementById('status').textContent =
-    'Could not load teams. Check Supabase.';
+    'Could not load teams. Check console.';
 });
 </script>
 </body>

@@ -807,15 +807,12 @@ function revealNext() {
 // --------------------------------------------------
 // REVEAL DRAFT WITH ANIMATION
 // --------------------------------------------------
-
 function startRevealSequence() {
 
-    if (!isDraftSaved || drawing) return;
+    if (!isDraftSaved || revealTimer) return;
 
-    clearInterval(revealTimer);
-
-    drawing = true;
     revealed = 0;
+    drawing = true;
 
     updatePage();
 
@@ -831,17 +828,14 @@ function startRevealSequence() {
 
     }, 1100);
 }
-
-
 // --------------------------------------------------
 // RUN OR REPLAY DRAFT
 // --------------------------------------------------
-
 async function runDraft() {
 
-    if (drawing) return;
+    if (drawing || revealTimer) return;
 
-    // Existing saved lottery: replay the same results.
+    // Replay the existing saved lottery.
     if (isDraftSaved) {
         startRevealSequence();
         return;
@@ -849,12 +843,12 @@ async function runDraft() {
 
     drawing = true;
     runButton.disabled = true;
+
     statusElement.textContent = 'Generating traditional draft order...';
 
     try {
 
-        // Check again before generating to avoid overwriting
-        // a lottery another visitor may have just saved.
+        // Check whether another visitor already saved a lottery.
         const existingOrder = await loadDraftOrderFromSupabase();
 
         if (existingOrder) {
@@ -866,7 +860,7 @@ async function runDraft() {
             return;
         }
 
-        // Generate Pick #1 using the calculated exact odds.
+        // Generate Pick #1 using the original calculated odds.
         const first = drawFirstPick();
 
         // Shuffle the remaining seven teams.
@@ -874,7 +868,7 @@ async function runDraft() {
             teams.filter(team => team.id !== first.id)
         );
 
-        // Create the complete draft order.
+        // Create the complete traditional draft order.
         order = [first, ...remaining].map((team, index) => ({
             pick: index + 1,
             member: team.name,
@@ -883,16 +877,18 @@ async function runDraft() {
 
         console.log('Generated traditional draft order:', order);
 
+        // Save the results to Supabase.
         const saved = await saveDraftOrderToSupabase(order);
 
         if (!saved) {
             throw new Error(
-                'Could not save the traditional draft order to Supabase.'
+                'Could not save the traditional draft order.'
             );
         }
 
         isDraftSaved = true;
 
+        // Start the same reveal animation used for saved results.
         startRevealSequence();
 
     } catch (error) {
@@ -906,7 +902,10 @@ async function runDraft() {
 
     } finally {
 
-        drawing = false;
+        // Keep the animation running after the async operation finishes.
+        if (!revealTimer) {
+            drawing = false;
+        }
     }
 }
 

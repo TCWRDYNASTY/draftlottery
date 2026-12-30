@@ -503,26 +503,45 @@ async function saveMembersToSupabase(newMembers) {
 
 async function loadDraftOrderFromSupabase() {
 
+    console.log('Checking for saved draft order...');
+
     const { data, error } = await supabase
         .from(SUPABASE_ORDERS_TABLE_NAME)
-        .select('order_data');
+        .select('order_data')
+        .order('order_data->>pick', { ascending: true });
 
-    if (error) throw error;
-
-    if (!data || data.length === 0) return null;
-
-    const saved = data.map(item => item.order_data).filter(Boolean);
-
-    if (
-        saved.length !== members.length ||
-        saved.some(item =>
-            !Number.isInteger(Number(item.pick)) || !item.member
-        ) ||
-        new Set(saved.map(item => Number(item.pick))).size !== members.length ||
-        new Set(saved.map(item => item.member)).size !== members.length
-    ) {
-        throw new Error('Saved draft order is incomplete or invalid. Contact the commissioner.');
+    if (error) {
+        console.error('Error fetching draft order:', error);
+        throw error;
     }
+
+    console.log('Saved draft rows:', data);
+
+    if (!data || data.length === 0) {
+        console.log('No saved draft order found.');
+        return null;
+    }
+
+    const saved = data
+        .map(item => item.order_data)
+        .filter(item => item && item.pick && item.member);
+
+    // Only accept a complete, valid eight-pick draft.
+    if (
+        saved.length !== 8 ||
+        new Set(saved.map(item => Number(item.pick))).size !== 8 ||
+        new Set(saved.map(item => item.member)).size !== 8 ||
+        saved.some(item =>
+            !Number.isInteger(Number(item.pick)) ||
+            Number(item.pick) < 1 ||
+            Number(item.pick) > 8
+        )
+    ) {
+        console.warn('Saved draft order is incomplete or invalid.');
+        return null;
+    }
+
+    console.log('Valid saved draft order:', saved);
 
     return saved.sort((a, b) => Number(a.pick) - Number(b.pick));
 }

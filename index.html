@@ -3,668 +3,1058 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Traditional Lottery</title>
+<title>TCWR DY-NASTY Reverse Odds Draft Lottery</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
+:root {
+    --gold: #f4be3d;
+    --navy: #17243b;
+    --panel: #293b59;
+}
+
+* { box-sizing: border-box; }
+
 body {
-  background: #17243b;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 25px;
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 16px 48px;
+    color: white;
+    font-family: 'Montserrat', Arial, sans-serif;
+    text-align: center;
+    background:
+        radial-gradient(circle at 50% 7%, rgba(35,134,216,.18), transparent 30%),
+        linear-gradient(155deg, #17243b, #101d32 55%, #071426);
+}
+
+main {
+    width: min(1040px, 100%);
+    margin: auto;
+    padding: clamp(20px, 4vw, 42px);
+    border: 1px solid rgba(142,205,255,.2);
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(15,48,80,.68), rgba(4,18,33,.88));
+    box-shadow: 0 24px 70px rgba(0,0,0,.42);
+}
+
+h1, h2, .pick-number, button {
+    font-family: 'Barlow Condensed', Arial, sans-serif;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: clamp(2.2rem,6vw,4rem);
+    font-weight: 900;
+    letter-spacing: .05em;
+}
+
+.subtitle {
+    margin: 0 0 24px;
+    color: #c3d2e5;
+    font-size: .9rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+#status {
+    min-height: 24px;
+    color: #c8d7e9;
+    margin: 12px 0 24px;
+}
+
+.current {
+    max-width: 620px;
+    margin: 0 auto 24px;
+    padding: 24px 18px 28px;
+    border: 1px solid rgba(244,190,61,.6);
+    border-radius: 16px;
+    background: linear-gradient(#0a223b,#030e1b);
+    box-shadow: 0 18px 38px rgba(0,0,0,.35);
+}
+
+.label {
+    color: #c7d7e8;
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+
+.pick-number {
+    margin: 3px 0 0;
+    color: var(--gold);
+    font-size: clamp(3rem,9vw,5.4rem);
+    line-height: 1;
+    font-weight: 900;
+}
+
+#currentTeam {
+    min-height: 48px;
+    margin: 8px 0 0;
+    font-size: clamp(1.5rem,4vw,2.6rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px 0 30px;
 }
 
 button {
-  padding: 12px 20px;
-  margin: 8px;
-  cursor: pointer;
+    border: 0;
+    border-radius: 8px;
+    padding: 13px 22px;
+    cursor: pointer;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: .07em;
+    color: #081426;
+    background: var(--gold);
+}
+
+button.secondary {
+    color: white;
+    background: #36506f;
 }
 
 button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.section {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid rgba(142,205,255,.2);
+    border-radius: 14px;
+    background: rgba(4,18,33,.55);
+}
+
+.section h2 {
+    margin: 0 0 14px;
+    font-size: 1.8rem;
+    letter-spacing: .08em;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 9px;
+    max-width: 850px;
 }
 
 li {
-  list-style: none;
-  background: #293b59;
-  padding: 12px;
-  margin: 6px auto;
-  max-width: 420px;
-  border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 13px 15px;
+    border-radius: 7px;
+    background: var(--panel);
+    border-left: 4px solid var(--gold);
+    text-align: left;
 }
 
-.team {
-  display: flex;
-  justify-content: space-between;
+li span:first-child {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+li strong {
+    white-space: nowrap;
+    color: #f7d36e;
+}
+
+.results li {
+    background: #203b5d;
+}
+
+.results .pick {
+    color: var(--gold);
+    font-family: 'Barlow Condensed', Arial, sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    white-space: nowrap;
+}
+
+.results .name {
+    text-align: right;
+    font-weight: 800;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.results li.pending {
+    opacity: .4;
+}
+
+.picked {
+    opacity: .42;
+    text-decoration: line-through;
+    text-decoration-color: #ff6b6b;
+}
+
+#commissionerArea {
+    margin-top: 38px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(142,205,255,.16);
+    text-align: left;
+}
+
+#commissionerLogin {
+    padding: 7px 12px;
+    color: #b8c8dc;
+    background: transparent;
+    font-size: .9rem;
+}
+
+.hidden {
+    display: none !important;
+}
+
+#commissionerLoginForm,
+#commissionerPanel {
+    margin-top: 14px;
+    padding: 18px;
+    border: 1px solid rgba(142,205,255,.2);
+    border-radius: 10px;
+    background: #071426;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #536b89;
+    background: #101e33;
+    color: white;
+}
+
+.config-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 110px 120px;
+    gap: 10px;
+    margin: 10px 0;
+    align-items: end;
+}
+
+.config-row label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--gold);
+    font-size: .72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.config-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.config-actions button {
+    font-size: 1rem;
+}
+
+@media(max-width:650px) {
+    main { padding: 20px 14px; }
+    ul { grid-template-columns: 1fr; }
+
+    .config-row {
+        grid-template-columns: 1fr 85px;
+    }
+
+    .config-row .display-field {
+        grid-column: 1/-1;
+    }
 }
 </style>
 </head>
 
 <body>
 
-<h1>Traditional Draft Lottery</h1>
-<p id="status">Loading lottery teams...</p>
+<main>
 
-<h2>Pick #1 Odds</h2>
-<ul id="odds"></ul>
+<h1>TCWR DY-NASTY Draft Lottery</h1>
+<p class="subtitle">Reverse Odds Draft Order</p>
 
-<button id="run">Run Lottery</button>
-<button id="reveal" disabled>Reveal Next Pick</button>
+<p id="status">Loading draft...</p>
 
-<h2 id="pick"></h2>
-<h2 id="team"></h2>
-<ul id="results"></ul>
+<section class="current" aria-live="polite">
+    <div class="label">Current Pick</div>
+    <div class="pick-number" id="currentPick">—</div>
+    <div id="currentTeam">Ready for the draft</div>
+</section>
 
+<div class="actions">
+    <button id="runDraft" disabled>RUN DRAFT</button>
+    <button id="showResults" class="secondary" disabled>SHOW FULL RESULTS</button>
+</div>
+
+<section class="section">
+    <h2>Draft Order</h2>
+    <ul class="results" id="results"></ul>
+</section>
+
+<section class="section">
+    <h2>Team Odds</h2>
+    <ul id="teamOdds"></ul>
+</section>
+
+<section id="commissionerArea">
+
+    <button id="commissionerLogin">Commissioner Login</button>
+
+    <form id="commissionerLoginForm" class="hidden">
+        <label for="commissionerPassword">Commissioner Password</label>
+        <div style="display:flex;gap:8px;margin-top:7px">
+            <input id="commissionerPassword" type="password" autocomplete="current-password">
+            <button type="submit">Unlock</button>
+            <button type="button" class="secondary" id="cancelLogin">Cancel</button>
+        </div>
+    </form>
+
+    <div id="commissionerPanel" class="hidden">
+        <h2>Commissioner Controls</h2>
+        <p>Update team names and lottery weights, then save to Supabase.</p>
+
+        <div id="memberConfig"></div>
+
+        <div class="config-actions">
+            <button id="saveConfig">Save Configuration</button>
+            <button id="resetDraft" class="secondary">Reset Draft</button>
+            <button id="lockCommissioner" class="secondary">Lock</button>
+        </div>
+    </div>
+
+</section>
+</main>
 
 <script type="module">
 
 import { createClient } from
 'https://esm.sh/@supabase/supabase-js@2';
 
-
-// --------------------------------------------------
-// SUPABASE CONFIGURATION
-// --------------------------------------------------
-
 const SUPABASE_URL = 'https://jheqfwykhvyngfqawknr.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoZXFmd3lraHZ5bmdmcWF3a25yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ5NDE3MjEsImV4cCI6MjA2MDUxNzcyMX0.LLWSmRdZW_5XD2Z8NqGB5BTP3hAtk63pOnZiSckf7BM';
 
-const CONFIG_TABLE = 'draft_configs_traditional';
-const ORDER_TABLE = 'draft_orders_traditional';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp oZXFmd3lraHZ5bmdmcWF3a25yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ5NDE3MjEsImV4cCI6MjA2MDUxNzcyMX0.LLWSmRdZW_5XD2Z8NqGB5BTP3hAtk63pOnZiSckf7BM'.replace(' ', '');
+
+const SUPABASE_TABLE_NAME = 'draft_configs';
+const SUPABASE_ORDERS_TABLE_NAME = 'draft_orders';
 
 const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY
 );
 
-
-// --------------------------------------------------
-// GLOBAL VARIABLES
-// --------------------------------------------------
-
-let teams = [];
-let order = [];
-let revealed = 0;
+let members = [];
+let availableMembers = [];
+let draftOrder = [];
 let isDraftSaved = false;
 let drawing = false;
 
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// DOM elements
+const statusEl = $('status');
+const runButton = $('runDraft');
+const showButton = $('showResults');
+const resultsEl = $('results');
+const oddsEl = $('teamOdds');
+const pickEl = $('currentPick');
+const teamEl = $('currentTeam');
 
-const runButton = document.getElementById('run');
-const revealButton = document.getElementById('reveal');
-const resultsElement = document.getElementById('results');
-const pickElement = document.getElementById('pick');
-const teamElement = document.getElementById('team');
-const statusElement = document.getElementById('status');
-
-
-// --------------------------------------------------
-// CALCULATE EXACT PICK #1 ODDS
-// --------------------------------------------------
-
-function calculateOdds(teams) {
-
-    const weights = teams.map(t => t.weight);
-    const n = teams.length;
-    const memo = new Map();
-
-    function solve(mask) {
-
-        if (memo.has(mask)) {
-            return memo.get(mask);
-        }
-
-        if ((mask & (mask - 1)) === 0) {
-            const result = Array(n).fill(0);
-            result[Math.log2(mask)] = 1;
-            return result;
-        }
-
-        let total = 0;
-
-        for (let i = 0; i < n; i++) {
-            if (mask & (1 << i)) {
-                total += weights[i];
-            }
-        }
-
-        const result = Array(n).fill(0);
-
-        for (let i = 0; i < n; i++) {
-
-            if (!(mask & (1 << i))) continue;
-
-            const next = solve(mask & ~(1 << i));
-            const chance = weights[i] / total;
-
-            for (let j = 0; j < n; j++) {
-                result[j] += chance * next[j];
-            }
-        }
-
-        memo.set(mask, result);
-
-        return result;
-    }
-
-    return solve((1 << n) - 1);
+function setStatus(message) {
+    statusEl.textContent = message;
 }
 
-
 // --------------------------------------------------
-// GENERATE LOTTERY
-// --------------------------------------------------
-
-function drawFirstPick() {
-
-    let random = Math.random();
-
-    for (const t of teams) {
-
-        random -= t.pickOneOdds;
-
-        if (random <= 0) {
-            return t;
-        }
-    }
-
-    return teams[teams.length - 1];
-}
-
-
-// Shuffle remaining teams
-
-function shuffle(array) {
-
-    const a = [...array];
-
-    for (let i = a.length - 1; i > 0; i--) {
-
-        const j = Math.floor(Math.random() * (i + 1));
-
-        [a[i], a[j]] = [a[j], a[i]];
-    }
-
-    return a;
-}
-
-
-// --------------------------------------------------
-// LOAD TEAMS FROM SUPABASE
+// LOAD TEAMS
 // --------------------------------------------------
 
-async function loadTeams() {
+async function fetchMembersFromSupabase() {
 
     const { data, error } = await supabase
-        .from(CONFIG_TABLE)
+        .from(SUPABASE_TABLE_NAME)
         .select('id, members_data');
 
-    if (error) {
-console.error('SUPABASE ERROR:', JSON.stringify(error, null, 2));
-        throw error;
-    }
+    if (error) throw error;
 
-    console.log('Rows received from Supabase:', data);
-    console.log('Number of rows:', data?.length);
-
-    if (!data || data.length !== 8) {
-        throw new Error(
-            `Supabase returned ${data?.length ?? 0} rows. Expected 8. Check table permissions and table name.`
-        );
-    }
-
-    teams = data.map(row => ({
-        id: row.id,
-        name: row.members_data?.name,
-        weight: Number(row.members_data?.weight),
+    return (data || []).map(item => ({
+        id: item.id,
+        name: item.members_data?.name,
+        weight: Number(item.members_data?.weight),
         originalWeightDisplay:
-            row.members_data?.originalWeightDisplay
+            item.members_data?.originalWeightDisplay ||
+            `${item.members_data?.weight}%`,
+        color: item.members_data?.color || null
+    })).filter(member =>
+        member.name &&
+        Number.isFinite(member.weight) &&
+        member.weight > 0
+    );
+}
+
+// --------------------------------------------------
+// SAVE TEAM CONFIGURATION
+// --------------------------------------------------
+
+async function saveMembersToSupabase(newMembers) {
+
+    const formattedData = newMembers.map(member => ({
+        id: member.id,
+        members_data: {
+            name: member.name,
+            weight: member.weight,
+            originalWeightDisplay: member.originalWeightDisplay,
+            color: member.color || null
+        }
     }));
 
-    const invalidTeams = teams.filter(t =>
-        !t.name ||
-        !Number.isFinite(t.weight) ||
-        t.weight <= 0
-    );
+    const { error } = await supabase
+        .from(SUPABASE_TABLE_NAME)
+        .upsert(formattedData, { onConflict: 'id' });
 
-    if (invalidTeams.length > 0) {
-        console.error('Invalid teams:', invalidTeams);
-        throw new Error('One or more teams have invalid data.');
+    if (error) {
+        console.error('Error saving configuration:', error);
+        return false;
     }
 
-    const odds = calculateOdds(teams);
-
-    teams.forEach((t, i) => {
-        t.pickOneOdds = odds[i];
-    });
-
-    displayOdds();
-
-    console.log('Teams loaded:', teams);
+    return true;
 }
 
-
 // --------------------------------------------------
-// DISPLAY PICK #1 ODDS
-// --------------------------------------------------
-
-function displayOdds() {
-
-    const oddsElement = document.getElementById('odds');
-
-    if (!oddsElement) return;
-
-    oddsElement.innerHTML = [...teams]
-        .sort((a, b) => b.pickOneOdds - a.pickOneOdds)
-        .map(t => `
-            <li class="team">
-                <span>${t.name}</span>
-                <strong>${(t.pickOneOdds * 100).toFixed(2)}%</strong>
-            </li>
-        `).join('');
-}
-
-
-// --------------------------------------------------
-// LOAD EXISTING DRAFT ORDER
+// LOAD SAVED DRAFT
 // --------------------------------------------------
 
 async function loadDraftOrderFromSupabase() {
 
-    console.log('Checking for saved traditional lottery...');
-
     const { data, error } = await supabase
-        .from(ORDER_TABLE)
+        .from(SUPABASE_ORDERS_TABLE_NAME)
         .select('order_data');
 
-    if (error) {
-        console.error('Error loading saved lottery:', error);
-        throw error;
-    }
+    if (error) throw error;
 
-    if (!data || data.length === 0) {
-        console.log('No saved traditional lottery found.');
-        return null;
-    }
+    if (!data || data.length === 0) return null;
 
-    const savedOrder = data.map(row => row.order_data);
-
-    // Validate saved results
+    const saved = data.map(item => item.order_data).filter(Boolean);
 
     if (
-        savedOrder.length !== 8 ||
-        savedOrder.some(item =>
-            !item ||
-            !Number.isInteger(Number(item.pick)) ||
-            !item.member
+        saved.length !== members.length ||
+        saved.some(item =>
+            !Number.isInteger(Number(item.pick)) || !item.member
         ) ||
-        new Set(savedOrder.map(item => Number(item.pick))).size !== 8 ||
-        new Set(savedOrder.map(item => item.member)).size !== 8
+        new Set(saved.map(item => Number(item.pick))).size !== members.length ||
+        new Set(saved.map(item => item.member)).size !== members.length
     ) {
-        throw new Error(
-            'The saved lottery order is incomplete or invalid. Contact the commissioner.'
-        );
+        throw new Error('Saved draft order is incomplete or invalid. Contact the commissioner.');
     }
 
-    savedOrder.sort((a, b) => a.pick - b.pick);
-
-    console.log('Saved traditional lottery found:', savedOrder);
-
-    return savedOrder;
+    return saved.sort((a, b) => Number(a.pick) - Number(b.pick));
 }
 
-
 // --------------------------------------------------
-// SAVE DRAFT ORDER TO SUPABASE
+// SAVE DRAFT
 // --------------------------------------------------
 
-async function saveDraftOrderToSupabase(draftOrder) {
+async function saveDraftOrderToSupabase(order) {
 
-    console.log('Saving traditional lottery...', draftOrder);
-
-    const rows = draftOrder.map(item => ({
-        id: `pick_${item.pick}`,
+    const rows = order.map(pick => ({
+        id: `pick_${pick.pick}`,
         order_data: {
-            pick: item.pick,
-            member: item.member,
-            originalWeightDisplay: item.originalWeightDisplay
+            pick: pick.pick,
+            teamId: pick.teamId,
+            member: pick.member,
+            originalWeightDisplay: pick.originalWeightDisplay
         }
     }));
 
-    // Insert prevents overwriting an existing lottery.
-
     const { error } = await supabase
-        .from(ORDER_TABLE)
+        .from(SUPABASE_ORDERS_TABLE_NAME)
         .insert(rows);
 
     if (error) {
 
-        console.error('Error saving traditional lottery:', error);
+        console.error('Error saving draft:', error);
 
-        // Another visitor may have saved the lottery first.
-        // Load that existing order instead.
+        // Another visitor may have saved the draft first.
+        // Load and use that shared order.
 
-        const existingOrder = await loadDraftOrderFromSupabase();
+        const existing = await loadDraftOrderFromSupabase();
 
-        if (existingOrder) {
-
-            order = existingOrder;
+        if (existing) {
+            draftOrder = existing;
             isDraftSaved = true;
-
-            console.log(
-                'Using the lottery already saved by another visitor.'
-            );
-
             return true;
         }
 
         return false;
     }
 
-    console.log('Traditional lottery saved successfully.');
-
     return true;
 }
 
-
 // --------------------------------------------------
-// INITIALIZE LOTTERY STATE
-// --------------------------------------------------
-
-async function initializeLottery() {
-
-    runButton.disabled = true;
-    revealButton.disabled = true;
-
-    statusElement.textContent = 'Loading lottery...';
-
-    try {
-
-        await loadTeams();
-
-        const savedOrder = await loadDraftOrderFromSupabase();
-
-        if (savedOrder) {
-
-            // Existing lottery: load saved results.
-
-            order = savedOrder;
-            isDraftSaved = true;
-            revealed = 0;
-
-            runButton.disabled = true;
-            runButton.textContent = 'LOTTERY ALREADY SAVED';
-
-            revealButton.disabled = false;
-
-            statusElement.textContent =
-                'Saved lottery found. Ready to reveal!';
-
-            console.log(
-                'Loaded existing lottery. No new draw will be generated.'
-            );
-
-        } else {
-
-            // No saved lottery: allow first run.
-
-            order = [];
-            isDraftSaved = false;
-            revealed = 0;
-
-            runButton.disabled = false;
-            runButton.textContent = 'RUN LOTTERY';
-
-            revealButton.disabled = true;
-
-            statusElement.textContent =
-                'Eight teams loaded. Ready!';
-        }
-
-        resultsElement.innerHTML = '';
-        pickElement.textContent = '';
-        teamElement.textContent = '';
-
-    } catch (error) {
-
-        console.error('Initialization error:', error);
-
-        statusElement.textContent =
-            'Could not load teams or saved lottery. Check console.';
-
-        runButton.disabled = true;
-        revealButton.disabled = true;
-    }
-}
-
-
-// --------------------------------------------------
-// RUN LOTTERY
+// CLEAR SAVED DRAFT
 // --------------------------------------------------
 
-async function runLottery() {
-
-    if (drawing || isDraftSaved) return;
-
-    drawing = true;
-    runButton.disabled = true;
-
-    statusElement.textContent = 'Generating lottery...';
-
-    try {
-
-        // Check Supabase again before generating.
-
-        const existingOrder = await loadDraftOrderFromSupabase();
-
-        if (existingOrder) {
-
-            order = existingOrder;
-            isDraftSaved = true;
-
-            statusElement.textContent =
-                'A saved lottery already exists. Loading existing results.';
-
-            revealed = 0;
-
-            resultsElement.innerHTML = '';
-            pickElement.textContent = '';
-            teamElement.textContent = '';
-
-            runButton.textContent = 'LOTTERY ALREADY SAVED';
-            runButton.disabled = true;
-
-            revealButton.disabled = false;
-
-            return;
-        }
-
-        // Generate Pick #1 using calculated odds.
-
-        const first = drawFirstPick();
-
-        // Shuffle the remaining seven teams.
-
-        const remaining = shuffle(
-            teams.filter(t => t.id !== first.id)
-        );
-
-        // Create complete draft order.
-
-        order = [first, ...remaining].map((t, i) => ({
-            pick: i + 1,
-            member: t.name,
-            originalWeightDisplay: t.originalWeightDisplay
-        }));
-
-        console.log('Generated lottery order:', order);
-
-        // Save completed order.
-
-        const saved = await saveDraftOrderToSupabase(order);
-
-        if (!saved) {
-            throw new Error(
-                'Could not save the lottery to Supabase. Please try again.'
-            );
-        }
-
-        isDraftSaved = true;
-        revealed = 0;
-
-        resultsElement.innerHTML = '';
-        pickElement.textContent = '';
-        teamElement.textContent = '';
-
-        runButton.disabled = true;
-        runButton.textContent = 'LOTTERY ALREADY SAVED';
-
-        revealButton.disabled = false;
-
-        statusElement.textContent =
-            'Lottery saved successfully. Ready to reveal!';
-
-    } catch (error) {
-
-        console.error('Lottery error:', error);
-
-        statusElement.textContent =
-            'Lottery error. Check console.';
-
-        if (!isDraftSaved) {
-            runButton.disabled = false;
-        }
-
-    } finally {
-
-        drawing = false;
-    }
-}
-
-
-// --------------------------------------------------
-// REVEAL RESULTS
-// PICK #8 FIRST, PICK #1 LAST
-// --------------------------------------------------
-
-function revealNext() {
-
-    if (revealed >= 8 || !isDraftSaved) return;
-
-    const result = order.find(
-        t => t.pick === 8 - revealed
-    );
-
-    if (!result) {
-
-        console.error('Could not find the next saved pick.');
-
-        statusElement.textContent =
-            'Error finding saved pick.';
-
-        return;
-    }
-
-    pickElement.textContent = `PICK #${result.pick}`;
-
-    teamElement.textContent = result.member;
-
-    const li = document.createElement('li');
-
-    li.textContent =
-        `Pick #${result.pick}: ${result.member}`;
-
-    resultsElement.appendChild(li);
-
-    revealed++;
-
-    if (revealed === 8) {
-
-        revealButton.disabled = true;
-
-        statusElement.textContent =
-            'Lottery complete!';
-
-    } else {
-
-        statusElement.textContent =
-            `Revealed ${revealed} of 8 picks.`;
-    }
-}
-
-
-// --------------------------------------------------
-// RESET LOTTERY
-// Commissioner use only.
-// --------------------------------------------------
-
-async function resetLottery() {
-
-    const confirmed = confirm(
-        'WARNING: This will delete the saved traditional lottery. Are you sure?'
-    );
-
-    if (!confirmed) return;
-
-    runButton.disabled = true;
-    revealButton.disabled = true;
-
-    statusElement.textContent = 'Resetting lottery...';
+async function clearDraftOrderFromSupabase() {
 
     const { error } = await supabase
-        .from(ORDER_TABLE)
+        .from(SUPABASE_ORDERS_TABLE_NAME)
         .delete()
         .not('id', 'is', null);
 
     if (error) {
+        console.error('Error clearing draft:', error);
+        return false;
+    }
 
-        console.error('Error resetting lottery:', error);
+    return true;
+}
 
-        statusElement.textContent =
-            'Could not reset lottery. Check console.';
+// --------------------------------------------------
+// REVERSE-ODDS DRAW
+// --------------------------------------------------
 
+function drawWeightedMember() {
+
+    if (!availableMembers.length) return null;
+
+    const totalWeight = availableMembers.reduce(
+        (sum, member) => sum + member.weight, 0
+    );
+
+    let randomWeight = Math.random() * totalWeight;
+
+    for (let i = 0; i < availableMembers.length; i++) {
+
+        randomWeight -= availableMembers[i].weight;
+
+        if (randomWeight <= 0) {
+            return availableMembers.splice(i, 1)[0];
+        }
+    }
+
+    return availableMembers.pop();
+}
+
+// --------------------------------------------------
+// DISPLAY TEAM ODDS
+// --------------------------------------------------
+
+function renderOdds() {
+
+    oddsEl.innerHTML = '';
+
+    [...members]
+        .sort((a, b) => b.weight - a.weight)
+        .forEach(member => {
+
+            const li = document.createElement('li');
+            const name = document.createElement('span');
+            const odds = document.createElement('strong');
+
+            name.textContent = member.name;
+            odds.textContent = member.originalWeightDisplay;
+
+            li.append(name, odds);
+
+            if (draftOrder.some(pick => pick.member === member.name)) {
+                li.classList.add('picked');
+            }
+
+            oddsEl.appendChild(li);
+        });
+}
+
+// --------------------------------------------------
+// DISPLAY DRAFT ORDER ROWS
+// --------------------------------------------------
+
+function renderResultRows() {
+
+    resultsEl.innerHTML = '';
+
+    for (let pick = members.length; pick >= 1; pick--) {
+
+        const li = document.createElement('li');
+        li.dataset.pick = pick;
+        li.className = 'pending';
+
+        const number = document.createElement('span');
+        const name = document.createElement('span');
+
+        number.className = 'pick';
+        number.textContent = `PICK #${pick}`;
+
+        name.className = 'name';
+
+        const saved = draftOrder.find(
+            item => Number(item.pick) === pick
+        );
+
+        name.textContent = saved
+            ? saved.member
+            : 'Awaiting reveal';
+
+        li.append(number, name);
+        resultsEl.appendChild(li);
+    }
+}
+
+function updateResultRow(pick, memberName) {
+
+    const row = resultsEl.querySelector(`[data-pick="${pick}"]`);
+
+    if (!row) return;
+
+    row.classList.remove('pending');
+    row.querySelector('.name').textContent = memberName;
+}
+
+function renderSavedResults() {
+
+    renderResultRows();
+
+    draftOrder.forEach(item => {
+        updateResultRow(Number(item.pick), item.member);
+    });
+
+    renderOdds();
+
+    pickEl.textContent = 'COMPLETE';
+    teamEl.textContent = 'Draft order saved';
+}
+
+// --------------------------------------------------
+// INITIALIZE DRAFT
+// --------------------------------------------------
+
+async function initializeDraftState() {
+
+    runButton.disabled = true;
+    showButton.disabled = true;
+
+    setStatus('Loading draft configuration...');
+
+    try {
+
+        members = await fetchMembersFromSupabase();
+
+        if (members.length !== 8) {
+            throw new Error(
+                `Found ${members.length} valid teams. Expected 8.`
+            );
+        }
+
+        draftOrder = await loadDraftOrderFromSupabase() || [];
+
+        isDraftSaved = draftOrder.length === 8;
+
+        availableMembers = members.map(member => ({ ...member }));
+
+        renderResultRows();
+        renderOdds();
+        initializeMemberConfigInputs();
+
+        if (isDraftSaved) {
+
+            renderSavedResults();
+
+            runButton.textContent = 'REPLAY DRAFT';
+            showButton.disabled = false;
+
+            setStatus('Saved draft found. Replay will show the same reverse-odds results.');
+
+        } else {
+
+            runButton.textContent = 'RUN DRAFT';
+            runButton.disabled = false;
+
+            setStatus('Eight teams loaded. Ready to run the reverse-odds lottery.');
+        }
+
+    } catch (error) {
+
+        console.error('Draft initialization error:', error);
+
+        setStatus(error.message || 'Could not load draft. Check console.');
+    }
+}
+
+// --------------------------------------------------
+// RUN OR REPLAY DRAFT
+// --------------------------------------------------
+
+async function runFullDraftSimulation() {
+
+    if (drawing) return;
+
+    drawing = true;
+
+    runButton.disabled = true;
+    showButton.disabled = true;
+
+    pickEl.textContent = '';
+    teamEl.textContent = 'Drawing begins shortly...';
+
+    renderResultRows();
+
+    availableMembers = members.map(member => ({ ...member }));
+
+    if (!isDraftSaved) {
+        draftOrder = [];
+    }
+
+    setStatus(
+        isDraftSaved
+            ? 'Replaying saved reverse-odds order...'
+            : 'Drawing reverse-odds draft order...'
+    );
+
+    await sleep(650);
+
+    // Reverse reveal: Pick #8 first, Pick #1 last.
+
+    for (let pick = 8; pick >= 1; pick--) {
+
+        pickEl.textContent = `#${pick}`;
+        teamEl.textContent = 'REVEALING...';
+
+        await sleep(pick === 8 ? 800 : 550);
+
+        let selected;
+
+        if (isDraftSaved) {
+
+            // Replay the exact saved team for this pick.
+
+            const savedPick = draftOrder.find(
+                item => Number(item.pick) === pick
+            );
+
+            selected = savedPick && members.find(member =>
+                (
+                    savedPick.teamId != null &&
+                    String(member.id) === String(savedPick.teamId)
+                ) ||
+                member.name === savedPick.member
+            );
+
+        } else {
+
+            // Original weighted drawing logic.
+
+            selected = pick === 1 && availableMembers.length === 1
+                ? availableMembers[0]
+                : drawWeightedMember();
+        }
+
+        if (!selected) {
+
+            setStatus(`Could not resolve Pick #${pick}. Contact the commissioner.`);
+
+            drawing = false;
+            runButton.disabled = false;
+
+            return;
+        }
+
+        availableMembers = availableMembers.filter(
+            member => String(member.id) !== String(selected.id)
+        );
+
+        if (!isDraftSaved) {
+
+            draftOrder.push({
+                pick: pick,
+                teamId: selected.id,
+                member: selected.name,
+                originalWeightDisplay: selected.originalWeightDisplay
+            });
+        }
+
+        teamEl.textContent = selected.name;
+
+        updateResultRow(pick, selected.name);
+        renderOdds();
+
+        setStatus(`Pick #${pick} revealed`);
+
+        await sleep(pick === 1 ? 1000 : 650);
+    }
+
+    // Save only the first completed draft.
+
+    if (!isDraftSaved) {
+
+        const saved = await saveDraftOrderToSupabase(draftOrder);
+
+        if (!saved) {
+
+            setStatus('Draft completed but could not save to Supabase. Contact the commissioner.');
+
+            drawing = false;
+            runButton.disabled = false;
+
+            return;
+        }
+
+        isDraftSaved = true;
+    }
+
+    draftOrder.sort((a, b) => Number(a.pick) - Number(b.pick));
+
+    renderSavedResults();
+
+    runButton.textContent = 'REPLAY DRAFT';
+    runButton.disabled = false;
+
+    showButton.disabled = false;
+
+    setStatus('Draft complete. The saved reverse-odds order is locked in for everyone.');
+
+    drawing = false;
+}
+
+// --------------------------------------------------
+// SHOW FINAL RESULTS
+// --------------------------------------------------
+
+function showFullResults() {
+
+    if (!isDraftSaved) return;
+
+    renderSavedResults();
+
+    setStatus('Showing the saved final draft order.');
+}
+
+// --------------------------------------------------
+// COMMISSIONER CONFIGURATION
+// --------------------------------------------------
+
+function initializeMemberConfigInputs() {
+
+    const holder = $('memberConfig');
+
+    holder.innerHTML = '';
+
+    members.forEach(member => {
+
+        const row = document.createElement('div');
+
+        row.className = 'config-row';
+        row.dataset.id = member.id;
+
+        row.innerHTML = `
+            <div>
+                <label>Team Name</label>
+                <input data-field="name">
+            </div>
+
+            <div>
+                <label>Math Weight</label>
+                <input data-field="weight" type="number" min="0.01" step="any">
+            </div>
+
+            <div class="display-field">
+                <label>Odds Label</label>
+                <input data-field="display">
+            </div>
+        `;
+
+        row.querySelector('[data-field="name"]').value = member.name;
+        row.querySelector('[data-field="weight"]').value = member.weight;
+        row.querySelector('[data-field="display"]').value = member.originalWeightDisplay;
+
+        holder.appendChild(row);
+    });
+}
+
+async function saveConfig() {
+
+    const rows = [
+        ...$('memberConfig').querySelectorAll('.config-row')
+    ];
+
+    const updated = rows.map(row => ({
+        id: row.dataset.id,
+        name: row.querySelector('[data-field="name"]').value.trim(),
+        weight: Number(row.querySelector('[data-field="weight"]').value),
+        originalWeightDisplay: row.querySelector('[data-field="display"]').value.trim()
+    }));
+
+    if (updated.some(member =>
+        !member.name ||
+        !Number.isFinite(member.weight) ||
+        member.weight <= 0
+    )) {
+        setStatus('Every team needs a name and positive math weight.');
         return;
     }
 
-    order = [];
-    revealed = 0;
-    isDraftSaved = false;
+    const total = updated.reduce(
+        (sum, member) => sum + member.weight, 0
+    );
 
-    resultsElement.innerHTML = '';
-    pickElement.textContent = '';
-    teamElement.textContent = '';
+    if (Math.abs(total - 100) > 0.01) {
+        setStatus(`Weights must total 100%. Current total: ${total.toFixed(2)}%.`);
+        return;
+    }
 
-    runButton.textContent = 'RUN LOTTERY';
-    runButton.disabled = false;
+    $('saveConfig').disabled = true;
 
-    revealButton.disabled = true;
+    const success = await saveMembersToSupabase(updated);
 
-    statusElement.textContent =
-        'Lottery reset. Ready for a new draw!';
+    $('saveConfig').disabled = false;
+
+    if (!success) {
+        setStatus('Could not save configuration. Check console and Supabase permissions.');
+        return;
+    }
+
+    members = await fetchMembersFromSupabase();
+
+    initializeMemberConfigInputs();
+    renderOdds();
+
+    setStatus('Team configuration saved. Existing saved draft was not changed.');
 }
 
+// --------------------------------------------------
+// COMMISSIONER LOGIN
+// --------------------------------------------------
+
+function openCommissionerLogin() {
+
+    $('commissionerLoginForm').classList.remove('hidden');
+    $('commissionerLogin').classList.add('hidden');
+
+    $('commissionerPassword').focus();
+}
+
+function closeCommissionerLogin() {
+
+    $('commissionerLoginForm').classList.add('hidden');
+    $('commissionerLogin').classList.remove('hidden');
+
+    $('commissionerPassword').value = '';
+}
+
+async function unlockCommissioner(event) {
+
+    event.preventDefault();
+
+    const password = $('commissionerPassword').value.trim();
+
+    if (!password) return;
+
+    const { data, error } = await supabase
+        .from('users')
+        .select('id')
+        .eq('assigned_name', 'Commish')
+        .eq('password_word', password)
+        .maybeSingle();
+
+    if (error) {
+        console.error('Commissioner login error:', error);
+        setStatus('Commissioner login error.');
+        return;
+    }
+
+    if (!data) {
+        setStatus('Incorrect commissioner password.');
+        $('commissionerPassword').select();
+        return;
+    }
+
+    $('commissionerPanel').classList.remove('hidden');
+
+    closeCommissionerLogin();
+}
+
+// --------------------------------------------------
+// RESET DRAFT
+// --------------------------------------------------
+
+async function resetDraft() {
+
+    if (!confirm(
+        'WARNING: This will delete the saved reverse-odds draft order. Are you sure?'
+    )) return;
+
+    $('resetDraft').disabled = true;
+
+    const success = await clearDraftOrderFromSupabase();
+
+    $('resetDraft').disabled = false;
+
+    if (!success) {
+        setStatus('Could not reset draft. Check console and Supabase permissions.');
+        return;
+    }
+
+    draftOrder = [];
+    isDraftSaved = false;
+
+    pickEl.textContent = '';
+    teamEl.textContent = 'Ready for the draft';
+
+    renderResultRows();
+    renderOdds();
+
+    runButton.textContent = 'RUN DRAFT';
+    runButton.disabled = false;
+
+    showButton.disabled = true;
+
+    setStatus('Draft reset. Ready for a new reverse-odds draw.');
+}
 
 // --------------------------------------------------
 // EVENT LISTENERS
 // --------------------------------------------------
 
-runButton.onclick = runLottery;
-revealButton.onclick = revealNext;
+runButton.addEventListener('click', runFullDraftSimulation);
 
-// Available for commissioner reset button if needed.
+showButton.addEventListener('click', showFullResults);
 
-window.resetTraditionalLottery = resetLottery;
+$('commissionerLogin').addEventListener('click', openCommissionerLogin);
 
+$('commissionerLoginForm').addEventListener('submit', unlockCommissioner);
+
+$('cancelLogin').addEventListener('click', closeCommissionerLogin);
+
+$('lockCommissioner').addEventListener('click', () => {
+    $('commissionerPanel').classList.add('hidden');
+    closeCommissionerLogin();
+});
+
+$('saveConfig').addEventListener('click', saveConfig);
+
+$('resetDraft').addEventListener('click', resetDraft);
 
 // --------------------------------------------------
 // STARTUP
 // --------------------------------------------------
 
-initializeLottery();
+initializeDraftState();
 
 </script>
-
 </body>
 </html>

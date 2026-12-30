@@ -52,234 +52,538 @@ import { createClient } from
 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://jheqfwykhvyngfqawknr.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoZXFmd3lraHZ5bmdmcWF3a25yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ5NDE3MjEsImV4cCI6MjA2MDUxNzcyMX0.LLWSmRdZW_5XD2Z8NqGB5BTP3hAtk63pOnZiSckf7BM';
-
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoZXFmd3lraHZ5bmdmcWF3a25yIiwicm9sZSI6IkFub25';
 
 const CONFIG_TABLE = 'draft_configs_traditional';
 const ORDER_TABLE = 'draft_orders_traditional';
 
 const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
 );
 
 let teams = [];
 let order = [];
 let revealed = 0;
+let isDraftSaved = false;
+let drawing = false;
 
-// Calculate exact Pick #1 odds from the old lottery.
+// DOM elements
+const runButton = document.getElementById('run');
+const revealButton = document.getElementById('reveal');
+const resultsElement = document.getElementById('results');
+const pickElement = document.getElementById('pick');
+const teamElement = document.getElementById('team');
+const statusElement = document.getElementById('status');
+
+
+// --------------------------------------------------
+// CALCULATE EXACT PICK #1 ODDS
+// --------------------------------------------------
+
 function calculateOdds(teams) {
-  const weights = teams.map(t => t.weight);
-  const n = teams.length;
-  const memo = new Map();
+    const weights = teams.map(t => t.weight);
+    const n = teams.length;
+    const memo = new Map();
 
-  function solve(mask) {
-    if (memo.has(mask)) return memo.get(mask);
+    function solve(mask) {
+        if (memo.has(mask)) return memo.get(mask);
 
-    if ((mask & (mask - 1)) === 0) {
-      const result = Array(n).fill(0);
-      result[Math.log2(mask)] = 1;
-      return result;
+        if ((mask & (mask - 1)) === 0) {
+            const result = Array(n).fill(0);
+            result[Math.log2(mask)] = 1;
+            return result;
+        }
+
+        let total = 0;
+
+        for (let i = 0; i < n; i++) {
+            if (mask & (1 << i)) {
+                total += weights[i];
+            }
+        }
+
+        const result = Array(n).fill(0);
+
+        for (let i = 0; i < n; i++) {
+            if (!(mask & (1 << i))) continue;
+
+            const next = solve(mask & ~(1 << i));
+            const chance = weights[i] / total;
+
+            for (let j = 0; j < n; j++) {
+                result[j] += chance * next[j];
+            }
+        }
+
+        memo.set(mask, result);
+        return result;
     }
 
-    let total = 0;
-    for (let i = 0; i < n; i++) {
-      if (mask & (1 << i)) total += weights[i];
-    }
-
-    const result = Array(n).fill(0);
-
-    for (let i = 0; i < n; i++) {
-      if (!(mask & (1 << i))) continue;
-
-      const next = solve(mask & ~(1 << i));
-      const chance = weights[i] / total;
-
-      for (let j = 0; j < n; j++) {
-        result[j] += chance * next[j];
-      }
-    }
-
-    memo.set(mask, result);
-    return result;
-  }
-
-  return solve((1 << n) - 1);
+    return solve((1 << n) - 1);
 }
 
-// One weighted draw for Pick #1.
+
+// --------------------------------------------------
+// GENERATE LOTTERY
+// --------------------------------------------------
+
 function drawFirstPick() {
-  let random = Math.random();
-  for (const t of teams) {
-    random -= t.pickOneOdds;
-    if (random <= 0) return t;
-  }
-  return teams[teams.length - 1];
+    let random = Math.random();
+
+    for (const t of teams) {
+        random -= t.pickOneOdds;
+
+        if (random <= 0) return t;
+    }
+
+    return teams[teams.length - 1];
 }
 
-// Shuffle remaining teams.
+
 function shuffle(array) {
-  const a = [...array];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+    const a = [...array];
+
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+
+    return a;
 }
 
 
+// --------------------------------------------------
+// LOAD TEAMS FROM SUPABASE
+// --------------------------------------------------
 
 async function loadTeams() {
-  const { data, error } = await supabase
-    .from(CONFIG_TABLE)
-    .select('id, members_data');
+    const { data, error } = await supabase
+        .from(CONFIG_TABLE)
+        .select('id, members_data');
 
-  if (error) {
-    console.error("SUPABASE ERROR:", error);
-    throw error;
-  }
+    if (error) {
+        console.error('SUPABASE ERROR:', error);
+        throw error;
+    }
 
-  console.log("Rows received from Supabase:", data);
-  console.log("Number of rows:", data?.length);
+    console.log('Rows received from Supabase:', data);
+    console.log('Number of rows:', data?.length);
 
-  if (!data || data.length !== 8) {
-    throw new Error(
-      `Supabase returned ${data?.length ?? 0} rows. Expected 8. Check table permissions and table name.`
+    if (!data || data.length !== 8) {
+        throw new Error(
+            `Supabase returned ${data?.length ?? 0} rows. Expected 8. Check table permissions and table name.`
+        );
+    }
+
+    teams = data.map(row => ({
+        id: row.id,
+        name: row.members_data?.name,
+        weight: Number(row.members_data?.weight),
+        originalWeightDisplay:
+            row.members_data?.originalWeightDisplay
+    }));
+
+    const invalidTeams = teams.filter(t =>
+        !t.name ||
+        !Number.isFinite(t.weight) ||
+        t.weight <= 0
     );
-  }
 
-  teams = data.map(row => ({
-    id: row.id,
-    name: row.members_data?.name,
-    weight: Number(row.members_data?.weight),
-    originalWeightDisplay:
-      row.members_data?.originalWeightDisplay
-  }));
+    if (invalidTeams.length > 0) {
+        console.error('Invalid teams:', invalidTeams);
+        throw new Error('One or more teams have invalid data.');
+    }
 
-  console.log("Teams loaded:", teams);
+    const odds = calculateOdds(teams);
 
-  const invalidTeams = teams.filter(
-    t => !Number.isFinite(t.weight) || t.weight <= 0
-  );
+    teams.forEach((t, i) => {
+        t.pickOneOdds = odds[i];
+    });
 
-  if (invalidTeams.length > 0) {
-    console.error("Invalid teams:", invalidTeams);
-    throw new Error("One or more teams have invalid weights.");
-  }
+    displayOdds();
 
-  const odds = calculateOdds(teams);
-
-  teams.forEach((t, i) => {
-    t.pickOneOdds = odds[i];
-  });
-
-  document.getElementById('odds').innerHTML =
-    [...teams]
-      .sort((a, b) => b.pickOneOdds - a.pickOneOdds)
-      .map(t => `
-        <li class="team">
-          <span>${t.name}</span>
-          <strong>${(t.pickOneOdds * 100).toFixed(2)}%</strong>
-        </li>
-      `).join('');
-
-  document.getElementById('status').textContent =
-    'Eight teams loaded. Ready!';
+    console.log('Teams loaded:', teams);
 }
+
+
+// --------------------------------------------------
+// DISPLAY PICK #1 ODDS
+// --------------------------------------------------
+
+function displayOdds() {
+    const oddsElement = document.getElementById('odds');
+
+    if (!oddsElement) return;
+
+    oddsElement.innerHTML = [...teams]
+        .sort((a, b) => b.pickOneOdds - a.pickOneOdds)
+        .map(t => `
+            <li class="team">
+                <span>${t.name}</span>
+                <strong>${(t.pickOneOdds * 100).toFixed(2)}%</strong>
+            </li>
+        `).join('');
+}
+
+
+// --------------------------------------------------
+// LOAD EXISTING DRAFT ORDER
+// --------------------------------------------------
+
+async function loadDraftOrderFromSupabase() {
+    console.log('Checking for saved traditional lottery...');
+
+    const { data, error } = await supabase
+        .from(ORDER_TABLE)
+        .select('order_data');
+
+    if (error) {
+        console.error('Error loading saved lottery:', error);
+        throw error;
+    }
+
+    if (!data || data.length === 0) {
+        console.log('No saved traditional lottery found.');
+        return null;
+    }
+
+    const savedOrder = data.map(row => row.order_data);
+
+    // Validate saved results before using them.
+    if (
+        savedOrder.length !== 8 ||
+        savedOrder.some(item =>
+            !item ||
+            !Number.isInteger(Number(item.pick)) ||
+            !item.member
+        ) ||
+        new Set(savedOrder.map(item => Number(item.pick))).size !== 8 ||
+        new Set(savedOrder.map(item => item.member)).size !== 8
+    ) {
+        throw new Error(
+            'The saved lottery order is incomplete or invalid. Contact the commissioner.'
+        );
+    }
+
+    savedOrder.sort((a, b) => a.pick - b.pick);
+
+    console.log('Saved traditional lottery found:', savedOrder);
+
+    return savedOrder;
+}
+
+
+// --------------------------------------------------
+// SAVE DRAFT ORDER TO SUPABASE
+// --------------------------------------------------
+
+async function saveDraftOrderToSupabase(draftOrder) {
+    console.log('Saving traditional lottery...', draftOrder);
+
+    const rows = draftOrder.map(item => ({
+        id: `pick_${item.pick}`,
+        order_data: {
+            pick: item.pick,
+            member: item.member,
+            originalWeightDisplay: item.originalWeightDisplay
+        }
+    }));
+
+    // INSERT rather than upsert prevents a second visitor
+    // from overwriting an already saved lottery.
+    const { error } = await supabase
+        .from(ORDER_TABLE)
+        .insert(rows);
+
+    if (error) {
+        console.error('Error saving traditional lottery:', error);
+
+        // Another visitor may have saved the lottery first.
+        // In that case, load their saved results instead.
+        const existingOrder = await loadDraftOrderFromSupabase();
+
+        if (existingOrder) {
+            order = existingOrder;
+            isDraftSaved = true;
+
+            console.log('Using the lottery already saved by another visitor.');
+
+            return true;
+        }
+
+        return false;
+    }
+
+    console.log('Traditional lottery saved successfully.');
+
+    return true;
+}
+
+
+// --------------------------------------------------
+// INITIALIZE LOTTERY STATE
+// --------------------------------------------------
+
+async function initializeLottery() {
+    runButton.disabled = true;
+    revealButton.disabled = true;
+
+    statusElement.textContent = 'Loading lottery...';
+
+    try {
+        await loadTeams();
+
+        const savedOrder = await loadDraftOrderFromSupabase();
+
+        if (savedOrder) {
+            // Existing lottery: use the saved results.
+            order = savedOrder;
+            isDraftSaved = true;
+            revealed = 0;
+
+            runButton.disabled = true;
+            runButton.textContent = 'LOTTERY ALREADY SAVED';
+
+            revealButton.disabled = false;
+
+            statusElement.textContent =
+                'Saved lottery found. Ready to reveal!';
+
+            console.log('Loaded existing lottery. No new draw will be generated.');
+
+        } else {
+            // No saved lottery: allow the first run.
+            order = [];
+            isDraftSaved = false;
+            revealed = 0;
+
+            runButton.disabled = false;
+            runButton.textContent = 'RUN LOTTERY';
+
+            revealButton.disabled = true;
+
+            statusElement.textContent =
+                'Eight teams loaded. Ready!';
+        }
+
+        resultsElement.innerHTML = '';
+        pickElement.textContent = '';
+        teamElement.textContent = '';
+
+    } catch (error) {
+        console.error('Initialization error:', error);
+
+        statusElement.textContent =
+            'Could not load lottery. Check console.';
+
+        runButton.disabled = true;
+        revealButton.disabled = true;
+    }
+}
+
+
+// --------------------------------------------------
+// RUN LOTTERY
+// --------------------------------------------------
 
 async function runLottery() {
-  document.getElementById('run').disabled = true;
+    if (drawing || isDraftSaved) return;
 
-  try {
-    const first = drawFirstPick();
+    drawing = true;
+    runButton.disabled = true;
 
-    const remaining = shuffle(
-      teams.filter(t => t.id !== first.id)
+    statusElement.textContent = 'Generating lottery...';
+
+    try {
+        // Check Supabase again before generating.
+        // This helps prevent unnecessary duplicate draws.
+        const existingOrder = await loadDraftOrderFromSupabase();
+
+        if (existingOrder) {
+            order = existingOrder;
+            isDraftSaved = true;
+
+            statusElement.textContent =
+                'A saved lottery already exists. Loading existing results.';
+
+            revealed = 0;
+            resultsElement.innerHTML = '';
+            pickElement.textContent = '';
+            teamElement.textContent = '';
+
+            revealButton.disabled = false;
+
+            return;
+        }
+
+        // Generate Pick #1 using the calculated odds.
+        const first = drawFirstPick();
+
+        // Randomly shuffle the remaining seven teams.
+        const remaining = shuffle(
+            teams.filter(t => t.id !== first.id)
+        );
+
+        // Create the complete draft order.
+        order = [first, ...remaining].map((t, i) => ({
+            pick: i + 1,
+            member: t.name,
+            originalWeightDisplay: t.originalWeightDisplay
+        }));
+
+        console.log('Generated lottery order:', order);
+
+        // Save the completed order.
+        const saved = await saveDraftOrderToSupabase(order);
+
+        if (!saved) {
+            throw new Error(
+                'Could not save the lottery to Supabase. Please try again.'
+            );
+        }
+
+        isDraftSaved = true;
+        revealed = 0;
+
+        resultsElement.innerHTML = '';
+        pickElement.textContent = '';
+        teamElement.textContent = '';
+
+        runButton.disabled = true;
+        runButton.textContent = 'LOTTERY ALREADY SAVED';
+
+        revealButton.disabled = false;
+
+        statusElement.textContent =
+            'Lottery saved successfully. Ready to reveal!';
+
+    } catch (error) {
+        console.error('Lottery error:', error);
+
+        statusElement.textContent =
+            'Lottery error. Check console.';
+
+        if (!isDraftSaved) {
+            runButton.disabled = false;
+        }
+
+    } finally {
+        drawing = false;
+    }
+}
+
+
+// --------------------------------------------------
+// REVEAL RESULTS
+// PICK #8 FIRST, PICK #1 LAST
+// --------------------------------------------------
+
+function revealNext() {
+    if (revealed >= 8 || !isDraftSaved) return;
+
+    const result = order.find(
+        t => t.pick === 8 - revealed
     );
 
-    order = [first, ...remaining].map((t, i) => ({
-      pick: i + 1,
-      member: t.name,
-      originalWeightDisplay: t.originalWeightDisplay
-    }));
+    if (!result) {
+        console.error('Could not find the next saved pick.');
+        statusElement.textContent = 'Error finding saved pick.';
+        return;
+    }
 
-    const rows = order.map(t => ({
-      id: `pick_${t.pick}`,
-      order_data: t
-    }));
+    pickElement.textContent = `PICK #${result.pick}`;
+    teamElement.textContent = result.member;
 
-    const { error: deleteError } = await supabase
-      .from(ORDER_TABLE)
-      .delete()
-      .not('id', 'is', null);
+    const li = document.createElement('li');
 
-    if (deleteError) throw deleteError;
+    li.textContent =
+        `Pick #${result.pick}: ${result.member}`;
 
-    const { error: saveError } = await supabase
-      .from(ORDER_TABLE)
-      .upsert(rows, { onConflict: 'id' });
+    resultsElement.appendChild(li);
 
-    if (saveError) throw saveError;
+    revealed++;
 
+    if (revealed === 8) {
+        revealButton.disabled = true;
+
+        statusElement.textContent =
+            'Lottery complete!';
+    } else {
+        statusElement.textContent =
+            `Revealed ${revealed} of 8 picks.`;
+    }
+}
+
+
+// --------------------------------------------------
+// RESET LOTTERY
+// Commissioner use only.
+// Call this function from a commissioner reset button.
+// --------------------------------------------------
+
+async function resetLottery() {
+    const confirmed = confirm(
+        'WARNING: This will delete the saved traditional lottery. Are you sure?'
+    );
+
+    if (!confirmed) return;
+
+    runButton.disabled = true;
+    revealButton.disabled = true;
+
+    statusElement.textContent = 'Resetting lottery...';
+
+    const { error } = await supabase
+        .from(ORDER_TABLE)
+        .delete()
+        .not('id', 'is', null);
+
+    if (error) {
+        console.error('Error resetting lottery:', error);
+
+        statusElement.textContent =
+            'Could not reset lottery. Check console.';
+
+        return;
+    }
+
+    order = [];
     revealed = 0;
+    isDraftSaved = false;
 
-    document.getElementById('results').innerHTML = '';
-    document.getElementById('pick').textContent = '';
-    document.getElementById('team').textContent = '';
+    resultsElement.innerHTML = '';
+    pickElement.textContent = '';
+    teamElement.textContent = '';
 
-    document.getElementById('status').textContent =
-      'Lottery complete. Ready to reveal!';
+    runButton.textContent = 'RUN LOTTERY';
+    runButton.disabled = false;
 
-    document.getElementById('reveal').disabled = false;
+    revealButton.disabled = true;
 
-  } catch (error) {
-    console.error(error);
-
-    document.getElementById('status').textContent =
-      'Lottery error. Check console.';
-
-    document.getElementById('run').disabled = false;
-  }
+    statusElement.textContent =
+        'Lottery reset. Ready for a new draw!';
 }
 
-// Reveal Pick #8 first and Pick #1 last.
-function revealNext() {
-  if (revealed >= 8) return;
 
-  const result = order.find(
-    t => t.pick === 8 - revealed
-  );
+// --------------------------------------------------
+// EVENT LISTENERS
+// --------------------------------------------------
 
-  document.getElementById('pick').textContent =
-    `PICK #${result.pick}`;
+runButton.onclick = runLottery;
+revealButton.onclick = revealNext;
 
-  document.getElementById('team').textContent =
-    result.member;
+// Available for a commissioner reset button if needed.
+window.resetTraditionalLottery = resetLottery;
 
-  const li = document.createElement('li');
-  li.textContent = `Pick #${result.pick}: ${result.member}`;
 
-  document.getElementById('results').appendChild(li);
+// --------------------------------------------------
+// STARTUP
+// --------------------------------------------------
 
-  revealed++;
+initializeLottery();
 
-  if (revealed === 8) {
-    document.getElementById('reveal').disabled = true;
-
-    document.getElementById('status').textContent =
-      'Lottery complete!';
-  }
-}
-
-document.getElementById('run').onclick = runLottery;
-document.getElementById('reveal').onclick = revealNext;
-
-loadTeams().catch(error => {
-  console.error(error);
-
-  document.getElementById('status').textContent =
-    'Could not load teams. Check console.';
-});
 </script>
 </body>
 </html>

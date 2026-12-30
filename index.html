@@ -386,26 +386,87 @@ function setStatus(message) {
 // --------------------------------------------------
 
 async function fetchMembersFromSupabase() {
+    console.log('Fetching members from Supabase...');
 
     const { data, error } = await supabase
         .from(SUPABASE_TABLE_NAME)
-        .select('id, members_data');
+        .select('id, members_data')
+        .order('id', { ascending: true });
 
-    if (error) throw error;
+    if (error) {
+        console.error('Error fetching data from Supabase:', error);
+        throw error;
+    }
 
-    return (data || []).map(item => ({
-        id: item.id,
-        name: item.members_data?.name,
-        weight: Number(item.members_data?.weight),
-        originalWeightDisplay:
-            item.members_data?.originalWeightDisplay ||
-            `${item.members_data?.weight}%`,
-        color: item.members_data?.color || null
-    })).filter(member =>
-        member.name &&
-        Number.isFinite(member.weight) &&
-        member.weight > 0
+    console.log('Rows received from Supabase:', data);
+    console.log('Number of rows:', data?.length);
+
+    if (!data || data.length === 0) {
+        throw new Error('No teams found in draft_configs.');
+    }
+
+    const loadedMembers = data.map(item => {
+        const details = item.members_data || {};
+
+        // Read the stored weight.
+        let weight = Number(details.weight);
+
+        // If weight is stored as text such as "5%",
+        // remove the percentage symbol and convert it.
+        if (!Number.isFinite(weight) || weight <= 0) {
+            const parsedWeight = parseFloat(
+                String(details.weight || '').replace('%', '').trim()
+            );
+
+            weight = parsedWeight;
+        }
+
+        // If the weight field is missing, use the odds label.
+        if (!Number.isFinite(weight) || weight <= 0) {
+            const parsedDisplay = parseFloat(
+                String(details.originalWeightDisplay || '')
+                    .replace('%', '')
+                    .trim()
+            );
+
+            weight = parsedDisplay;
+        }
+
+        return {
+            id: item.id,
+            name: details.name,
+            weight: weight,
+            originalWeightDisplay:
+                details.originalWeightDisplay ||
+                `${weight}%`,
+            color: details.color || null
+        };
+    });
+
+    // Do not silently remove a team.
+    const invalidMembers = loadedMembers.filter(member =>
+        !member.name ||
+        !Number.isFinite(member.weight) ||
+        member.weight <= 0
     );
+
+    if (invalidMembers.length > 0) {
+        console.error('Teams with invalid data:', invalidMembers);
+
+        throw new Error(
+            `Found ${invalidMembers.length} teams with missing names or invalid weights. Check the Supabase members_data values.`
+        );
+    }
+
+    if (loadedMembers.length !== 8) {
+        throw new Error(
+            `Supabase returned ${loadedMembers.length} teams. Expected 8.`
+        );
+    }
+
+    console.log('All eight teams loaded successfully:', loadedMembers);
+
+    return loadedMembers;
 }
 
 // --------------------------------------------------

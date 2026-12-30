@@ -127,10 +127,65 @@ function shuffle(array) {
   return a;
 }
 
+
 async function loadTeams() {
   const { data, error } = await supabase
     .from(CONFIG_TABLE)
     .select('id, members_data');
+
+  if (error) {
+    console.error("SUPABASE ERROR:", error);
+    throw error;
+  }
+
+  console.log("Rows received from Supabase:", data);
+  console.log("Number of rows:", data?.length);
+
+  if (!data || data.length !== 8) {
+    throw new Error(
+      `Supabase returned ${data?.length ?? 0} rows. Expected 8. Check table permissions and table name.`
+    );
+  }
+
+  teams = data.map(row => ({
+    id: row.id,
+    name: row.members_data?.name,
+    weight: Number(row.members_data?.weight),
+    originalWeightDisplay:
+      row.members_data?.originalWeightDisplay
+  }));
+
+  console.log("Teams loaded:", teams);
+
+  const invalidTeams = teams.filter(
+    t => !Number.isFinite(t.weight) || t.weight <= 0
+  );
+
+  if (invalidTeams.length > 0) {
+    console.error("Invalid teams:", invalidTeams);
+    throw new Error("One or more teams have invalid weights.");
+  }
+
+  const odds = calculateOdds(teams);
+
+  teams.forEach((t, i) => {
+    t.pickOneOdds = odds[i];
+  });
+
+  document.getElementById('odds').innerHTML =
+    [...teams]
+      .sort((a, b) => b.pickOneOdds - a.pickOneOdds)
+      .map(t => `
+        <li class="team">
+          <span>${t.name}</span>
+          <strong>${(t.pickOneOdds * 100).toFixed(2)}%</strong>
+        </li>
+      `).join('');
+
+  document.getElementById('status').textContent =
+    'Eight teams loaded. Ready!';
+}
+
 
   if (error) throw error;
 

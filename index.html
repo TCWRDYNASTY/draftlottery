@@ -802,10 +802,6 @@ h2 {
     box-shadow: 0 0 32px rgba(255, 205, 48, 0.45);
 }
 .curtain-start-button:disabled { opacity: .55; cursor: default; transform: none; }
-
-
-
-/* v15: responsive team odds and compact current-pick name box */
 #teamOddsList li {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -1099,8 +1095,6 @@ h2 {
         inset 0 0 18px rgba(244,190,61,.08),
         0 7px 20px rgba(0,0,0,.24);
 }
-
-/* Team odds */
 .team-odds-section,
 .results-section {
     background:
@@ -1347,7 +1341,7 @@ input:focus-visible {
     <ul id="resultsList" class="results-list" aria-hidden="true" style="display:none !important;"></ul>
 
     <div class="team-odds-section">
-        <h3 class="text-gold font-bold mb-4 uppercase tracking-wider text-center">Team Odds</h3>
+        <h3 class="text-gold font-bold mb-4 uppercase tracking-wider text-center">Team Odds For Pick 8</h3>
         <ul id="teamOddsList" class="team-odds-list">
             </ul>
     </div>
@@ -1999,7 +1993,7 @@ async function runFullDraftSimulation() {
         populateBalls();
     }
 
-const firstDrawDelayMs = 16300;
+const firstDrawDelayMs = 15900;
 const betweenDrawDelayMs = 3000;
 const finalEliminationDelayMs = 1500;
     const numberOfReveals = Math.min(members.length, 8);
